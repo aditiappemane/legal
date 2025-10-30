@@ -19,7 +19,7 @@ const Login = () => {
             const data = await authService.login(email, password);
             dispatch(setCredentials({ token: data.access_token, user: data.user }));
             dispatch(setError(null));
-            navigate('/upload');
+                navigate('/documents');
         } catch (err) {
             dispatch(setError(err.response?.data?.detail || 'Login failed'));
         } finally {

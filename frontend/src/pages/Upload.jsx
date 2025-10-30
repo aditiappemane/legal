@@ -54,49 +54,130 @@ const Upload = () => {
     };
 
     return (
-        <Container component="main" maxWidth="xs">
-            <Box sx={{ marginTop: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <Paper elevation={3} sx={{ padding: 4, width: '100%' }}>
-                    <Typography component="h1" variant="h5" align="center">
-                        Upload Document
+        <Container component="main" maxWidth="sm">
+            <Box sx={{ 
+                marginTop: 4,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                width: '100%'
+            }}>
+                <Paper elevation={3} sx={{ 
+                    padding: 4,
+                    width: '100%',
+                    borderRadius: 2,
+                    backgroundColor: 'var(--paper-color)'
+                }}>
+                    <Typography 
+                        component="h1" 
+                        variant="h4" 
+                        align="center"
+                        sx={{
+                            color: 'var(--primary-color)',
+                            fontWeight: 600,
+                            mb: 4
+                        }}
+                    >
+                        Upload Legal Document
                     </Typography>
                     {error && (
-                        <Typography color="error" align="center" sx={{ mt: 2 }}>
-                            {error}
-                        </Typography>
+                        <Box sx={{
+                            p: 2,
+                            mb: 3,
+                            backgroundColor: 'error.light',
+                            borderRadius: 1,
+                            textAlign: 'center'
+                        }}>
+                            <Typography color="error">
+                                {error}
+                            </Typography>
+                        </Box>
                     )}
                     {success && (
-                        <Typography color="primary" align="center" sx={{ mt: 2 }}>
-                            {success}
-                        </Typography>
+                        <Box sx={{
+                            p: 2,
+                            mb: 3,
+                            backgroundColor: 'success.light',
+                            borderRadius: 1,
+                            textAlign: 'center'
+                        }}>
+                            <Typography color="success.dark">
+                                {success}
+                            </Typography>
+                        </Box>
                     )}
-                    <Box component="form" onSubmit={handleUpload} sx={{ mt: 1 }}>
+                    <Box 
+                        component="form" 
+                        onSubmit={handleUpload} 
+                        sx={{
+                            mt: 2,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 3
+                        }}
+                    >
                         <TextField
-                            margin="normal"
                             required
                             fullWidth
                             label="Document Title"
                             value={title}
                             onChange={e => setTitle(e.target.value)}
+                            variant="outlined"
+                            sx={{
+                                backgroundColor: 'background.paper',
+                                borderRadius: 1
+                            }}
                         />
-                        <Button
-                            variant="contained"
-                            component="label"
-                            fullWidth
-                            sx={{ mb: 2 }}
-                        >
-                            Choose File
-                            <input type="file" hidden onChange={handleFileChange} />
-                        </Button>
-                        {file && <Typography align="center">Selected: {file.name}</Typography>}
+                        <Box sx={{
+                            border: '2px dashed',
+                            borderColor: 'primary.main',
+                            borderRadius: 2,
+                            p: 3,
+                            textAlign: 'center',
+                            backgroundColor: 'rgba(0, 0, 0, 0.02)',
+                            transition: 'all 0.2s ease-in-out',
+                            '&:hover': {
+                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                                cursor: 'pointer'
+                            }
+                        }}>
+                            <Button
+                                variant="outlined"
+                                component="label"
+                                sx={{
+                                    mb: 2,
+                                    color: 'var(--primary-color)',
+                                    borderColor: 'var(--primary-color)'
+                                }}
+                            >
+                                Choose File
+                                <input type="file" hidden onChange={handleFileChange} />
+                            </Button>
+                            {file ? (
+                                <Typography sx={{ mt: 1, color: 'success.main' }}>
+                                    Selected: {file.name}
+                                </Typography>
+                            ) : (
+                                <Typography color="textSecondary">
+                                    Drag and drop a file here or click to select
+                                </Typography>
+                            )}
+                        </Box>
                         <Button
                             type="submit"
                             fullWidth
                             variant="contained"
-                            sx={{ mt: 3, mb: 2 }}
                             disabled={uploading}
+                            sx={{
+                                mt: 2,
+                                py: 1.5,
+                                backgroundColor: 'var(--primary-color)',
+                                '&:hover': {
+                                    backgroundColor: 'var(--primary-light)'
+                                }
+                            }}
                         >
-                            {uploading ? 'Uploading...' : 'Upload'}
+                            {uploading ? 'Uploading...' : 'Upload Document'}
                         </Button>
                     </Box>
                 </Paper>

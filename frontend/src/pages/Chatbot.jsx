@@ -35,15 +35,50 @@ const Chatbot = () => {
                     <Typography component="h1" variant="h5" align="center">
                         Document Chatbot
                     </Typography>
-                    <Box sx={{ mt: 2, mb: 2, maxHeight: 350, overflowY: 'auto', background: '#f9f9f9', borderRadius: 2, p: 2 }}>
+                    <Box className="chat-box" sx={{ 
+                            mt: 3, 
+                            mb: 3, 
+                            maxHeight: 400, 
+                            overflowY: 'auto', 
+                            backgroundColor: 'rgba(0, 0, 0, 0.02)', 
+                            borderRadius: 2, 
+                            p: 3,
+                            boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.06)'
+                        }}>
                         {chatHistory.length === 0 && (
-                            <Typography align="center" color="textSecondary">Start chatting about your document!</Typography>
+                            <Box sx={{ 
+                                display: 'flex', 
+                                flexDirection: 'column', 
+                                alignItems: 'center', 
+                                gap: 2, 
+                                py: 4 
+                            }}>
+                                <Typography variant="h6" color="textSecondary" sx={{ fontWeight: 500 }}>
+                                    Welcome to Legal Document Chat
+                                </Typography>
+                                <Typography align="center" color="textSecondary">
+                                    Ask questions about your document and get detailed answers!
+                                </Typography>
+                            </Box>
                         )}
                         {chatHistory.map((msg, idx) => (
-                            <Box key={idx} sx={{ mb: 2, textAlign: msg.role === 'user' ? 'right' : 'left' }}>
-                                <Typography variant="body2" color={msg.role === 'user' ? 'primary' : 'secondary'}>
-                                    <strong>{msg.role === 'user' ? 'You' : 'Bot'}:</strong> {msg.text}
-                                </Typography>
+                            <Box key={idx} sx={{ 
+                                mb: 2,
+                                display: 'flex',
+                                justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start'
+                            }}>
+                                <Box sx={{
+                                    maxWidth: '80%',
+                                    backgroundColor: msg.role === 'user' ? 'primary.main' : 'background.paper',
+                                    color: msg.role === 'user' ? 'white' : 'text.primary',
+                                    p: 2,
+                                    borderRadius: 2,
+                                    boxShadow: 1,
+                                }}>
+                                    <Typography variant="body1">
+                                        {msg.text}
+                                    </Typography>
+                                </Box>
                             </Box>
                         ))}
                     </Box>

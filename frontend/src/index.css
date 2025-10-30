@@ -1,11 +1,20 @@
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+  --primary-color: #1a4f8b;
+  --primary-light: #2d6fbb;
+  --secondary-color: #2c3e50;
+  --accent-color: #e74c3c;
+  --background-color: #f8fafc;
+  --text-color: #2c3e50;
+  --paper-color: #ffffff;
+  --border-radius: 8px;
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  font-family: 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Oxygen, Ubuntu, Cantarell, sans-serif;
+  line-height: 1.6;
+  font-weight: 400;
+  
+  color: var(--text-color);
+  background-color: var(--background-color);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -24,45 +33,84 @@ a:hover {
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-image: linear-gradient(135deg, var(--background-color) 0%, #e9f2ff 100%);
 }
 
 h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+  font-size: 2.5em;
+  line-height: 1.2;
+  color: var(--primary-color);
+  margin-bottom: 1.5rem;
+  text-align: center;
 }
 
 button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
+  border-radius: var(--border-radius);
+  border: none;
+  padding: 0.75em 1.5em;
+  font-size: 1rem;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background-color: var(--primary-color);
+  color: white;
   cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+  transition: all 0.2s ease-in-out;
+  box-shadow: var(--shadow);
 }
 
-@media (prefers-color-scheme: light) {
+button:hover {
+  background-color: var(--primary-light);
+  transform: translateY(-1px);
+}
+
+button:focus,
+button:focus-visible {
+  outline: 3px solid rgba(26, 79, 139, 0.2);
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
   :root {
-    color: #213547;
-    background-color: #ffffff;
+    --primary-color: #3182ce;
+    --primary-light: #4299e1;
+    --secondary-color: #2d3748;
+    --accent-color: #f56565;
+    --background-color: #1a202c;
+    --text-color: #e2e8f0;
+    --paper-color: #2d3748;
   }
-  a:hover {
-    color: #747bff;
+
+  body {
+    background-image: linear-gradient(135deg, var(--background-color) 0%, #2a4365 100%);
   }
-  button {
-    background-color: #f9f9f9;
+
+  .MuiPaper-root {
+    background-color: var(--paper-color) !important;
+  }
+
+  .MuiTypography-root,
+  .MuiInputBase-root {
+    color: var(--text-color) !important;
+  }
+
+  .MuiOutlinedInput-root {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+
+  .chat-box {
+    background: rgba(0, 0, 0, 0.2) !important;
+  }
+
+  .MuiListItem-root {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+  }
+
+  .MuiListItem-root:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
   }
 }

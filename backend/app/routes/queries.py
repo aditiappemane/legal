@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from bson import ObjectId
-import google.generativeai as genai
 from typing import List
+import google.generativeai as genai
+import traceback
 import os
 from dotenv import load_dotenv
 from ..models.document import Query, QueryResponse
@@ -13,136 +14,100 @@ load_dotenv()
 
 router = APIRouter()
 
-def gemini_generate_content(prompt: str) -> str:
-    """
-    Robust Gemini content generation: tries several API entrypoints, falls back to echo.
-    """
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        print("[gemini] GEMINI_API_KEY not set; using fallback response.")
-        return "Gemini API key not set. Cannot generate answer."
+# ==========================================================
+# Gemini API Helper
+# ==========================================================
+
 def gemini_generate_content(prompt: str, context_docs: list | None = None) -> tuple[str, bool]:
     """
-    Robust Gemini content generation: tries several API entrypoints.
-    Returns a tuple(answer_text, used_gemini_boolean).
-    If Gemini is unavailable or fails, returns a synthesized answer built from the
-    provided `context_docs` (list of dicts with 'title' and 'content').
+    Generate text using Gemini API (google-generativeai>=0.8.5).
+    If it fails, returns a locally summarized fallback.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        print("[gemini] GEMINI_API_KEY not set; using local fallback.")
+        print("[gemini] GEMINI_API_KEY not set; using fallback.")
         return _local_summarize_context(prompt, context_docs), False
 
     try:
+        # ✅ Configure Gemini
         genai.configure(api_key=api_key)
+        model_name = os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash")
+
+        print(f"[gemini] Using GenerativeModel: {model_name}")
+        model = genai.GenerativeModel(model_name)
+
+        # ✅ Generate response
+        response = model.generate_content(prompt)
+
+        # ✅ Return text safely
+        if hasattr(response, "text") and response.text:
+            return response.text, True
+        return str(response), True
+
     except Exception as e:
-        print(f"[gemini] configure failed: {e}; using local fallback.")
+        print(f"[gemini] Error: {e}")
+        traceback.print_exc()
+        print("[gemini] Fallback to local summarization.")
         return _local_summarize_context(prompt, context_docs), False
-
-    # Try multiple SDK entrypoints in a safe order.
-    try:
-        # genai.generate (newer SDKs)
-        if hasattr(genai, "generate"):
-            try:
-                resp = genai.generate(model=os.getenv("GEMINI_TEXT_MODEL", "gemini-pro"), input=prompt)
-                # multiple response shapes exist across SDK versions
-                if isinstance(resp, dict):
-                    # try extract known path
-                    out = resp.get("output")
-                    if out and isinstance(out, list) and len(out) > 0:
-                        content = out[0].get("content")
-                        if content and isinstance(content, list) and len(content) > 0:
-                            txt = content[0].get("text")
-                            if txt:
-                                return txt, True
-                    # fallback to stringifying
-                    return str(resp), True
-                else:
-                    try:
-                        return resp.output[0].content[0].text, True
-                    except Exception:
-                        return str(resp), True
-            except Exception as e:
-                print(f"[gemini] genai.generate failed: {e}")
-
-        # genai.generate_content (older/newer variants)
-        if hasattr(genai, "generate_content"):
-            try:
-                resp = genai.generate_content(model=os.getenv("GEMINI_TEXT_MODEL", "gemini-pro"), input=prompt)
-                if hasattr(resp, "text"):
-                    return resp.text, True
-                return str(resp), True
-            except Exception as e:
-                print(f"[gemini] generate_content failed: {e}")
-
-        # genai.GenerativeModel (SDKs that expose model objects)
-        if hasattr(genai, "GenerativeModel"):
-            try:
-                model_name = os.getenv("GEMINI_TEXT_MODEL", "gemini-pro")
-                model = genai.GenerativeModel(model_name)
-                resp = model.generate_content(prompt)
-                if hasattr(resp, "text"):
-                    return resp.text, True
-                return str(resp), True
-            except Exception as e:
-                print(f"[gemini] GenerativeModel.generate_content failed: {e}")
-
-        # If none of the above worked, attempt a lower-level "generate_text" if present
-        if hasattr(genai, "generate_text"):
-            try:
-                resp = genai.generate_text(model=os.getenv("GEMINI_TEXT_MODEL", "gemini-pro"), text=prompt)
-                return getattr(resp, "text", str(resp)), True
-            except Exception as e:
-                print(f"[gemini] generate_text failed: {e}")
-
-    except Exception as e:
-        print(f"[gemini] unexpected failure while generating: {e}")
-
-    # If all attempts failed, fall back to a local summarization of the context docs
-    print("[gemini] all generation attempts failed; using local fallback.")
-    return _local_summarize_context(prompt, context_docs), False
 
 
 def _local_summarize_context(prompt: str, context_docs: list | None) -> str:
-    """Simple fallback that composes an answer from the retrieved documents.
-    This isn't an LLM answer but provides concrete content so the user gets
-    an actionable result instead of a generic fallback.
-    """
+    """Fallback summarization when Gemini API fails."""
     if not context_docs:
         return "No context documents available to generate an answer."
 
     parts = [f"Question: {prompt}\n\nSummary from top documents:\n"]
-    # include top 3 documents' title and a short extract
     for i, d in enumerate(context_docs[:3]):
         title = d.get("title") or d.get("name") or f"Document {i+1}"
         content = d.get("content") or d.get("text") or ""
         excerpt = (content[:800] + "...") if len(content) > 800 else content
-        parts.append(f"{title}: {excerpt}\n---\n")
+        parts.append(f"{title}:\n{excerpt}\n---\n")
 
-    parts.append("\nNote: This answer was synthesized from the document texts because the Gemini API was unavailable or returned an error. For a more fluent explanation enable the Gemini API in your .env and ensure the SDK is compatible.")
     return "\n".join(parts)
 
-async def get_relevant_documents(query: str, document_ids: List[str], db) -> List[dict]:
-    """Retrieve relevant documents based on query and document IDs using vector similarity"""
-    # Get similar documents from ChromaDB
-    similar_docs = await vector_store.search_similar(query, n_results=5)
-    print(f"[DEBUG] document_ids from frontend: {document_ids}")
-    print(f"[DEBUG] similar_docs from vector store: {[doc['id'] for doc in similar_docs]}")
-    # Filter by document_ids if provided
+
+# ==========================================================
+# Document Retrieval Helper
+# ==========================================================
+
+async def get_relevant_documents(query: str, document_ids: List[str], db, current_user=None) -> List[dict]:
+    """Retrieve relevant documents based on query and document IDs using vector similarity."""
+
+    # If frontend provided specific document IDs
     if document_ids:
-        # Ensure all IDs are strings for comparison
-        document_ids = [str(did) for did in document_ids]
-        similar_docs = [doc for doc in similar_docs if str(doc["id"]) in document_ids]
-    print(f"[DEBUG] matched_docs after filtering: {[doc['id'] for doc in similar_docs]}")
-    # Fetch full documents from MongoDB
+        print(f"[DEBUG] Fetching MongoDB documents for IDs: {document_ids}")
+        docs = []
+        for did in document_ids:
+            try:
+                mongo_doc = await db.documents.find_one({
+                    "_id": ObjectId(str(did)),
+                    "user_id": current_user["_id"] if current_user else None
+                })
+            except Exception as e:
+                print(f"[DEBUG] Invalid document id {did}: {e}")
+                mongo_doc = None
+            if mongo_doc:
+                mongo_doc["similarity_score"] = 1.0
+                docs.append(mongo_doc)
+        return docs
+
+    # Otherwise use ChromaDB similarity
+    similar_docs = await vector_store.search_similar(query, n_results=5)
+    print(f"[DEBUG] Found similar docs: {[doc['id'] for doc in similar_docs]}")
+
+    # Fetch full docs from MongoDB
     full_docs = []
     for doc in similar_docs:
         mongo_doc = await db.documents.find_one({"_id": ObjectId(str(doc["id"]))})
         if mongo_doc:
-            mongo_doc["similarity_score"] = doc["similarity_score"]
+            mongo_doc["similarity_score"] = doc.get("similarity_score", 0)
             full_docs.append(mongo_doc)
-    print(f"[DEBUG] full_docs returned: {[str(doc['_id']) for doc in full_docs]}")
     return full_docs
+
+
+# ==========================================================
+# Main Query Endpoint
+# ==========================================================
 
 @router.post("/ask", response_model=QueryResponse)
 async def query_documents(
@@ -150,60 +115,48 @@ async def query_documents(
     current_user: dict = Depends(get_current_user),
     db=Depends(get_db)
 ):
-    # Get relevant documents
-    documents = await get_relevant_documents(query.query, query.document_ids, db)
+    """Handles RAG-based query answering using Gemini + MongoDB + ChromaDB."""
     
+    documents = await get_relevant_documents(query.query, query.document_ids, db, current_user)
+
     if not documents:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No documents found to query"
-        )
-    
-    # Sort documents by similarity score
+        raise HTTPException(status_code=404, detail="No documents found to query")
+
+    # Sort by similarity
     documents.sort(key=lambda x: x.get("similarity_score", 0), reverse=True)
-    
-    # Prepare context for Gemini with similarity scores
-    context_parts = []
-    for doc in documents:
-        context_parts.append(f"""
-        Document: {doc.get('title', 'Untitled')}
-        Relevance: {doc.get('similarity_score', 0):.2%}
-        Content: {doc['content']}
-        ---
-        """)
-    context = "\n".join(context_parts)
-    
-    # Prepare prompt
+
+    # Build context string
+    context = "\n".join([
+        f"Document: {doc.get('title', 'Untitled')}\n"
+        f"Relevance: {doc.get('similarity_score', 0):.2%}\n"
+        f"Content: {doc.get('content', '')}\n---\n"
+        for doc in documents
+    ])
+
+    # Build prompt
     prompt = f"""
-    Based on the following legal documents (sorted by relevance), please answer this question:
-    
+    Based on the following legal documents, answer the question accurately.
+
     Question: {query.query}
-    
+
     Legal Documents:
     {context}
-    
-    Please provide a detailed answer based on the information in these documents.
-    If the information is not available in the documents, please state that clearly.
-    Cite specific documents when referencing information.
+
+    Please provide a detailed and law-based answer.
+    If info is missing, say 'The provided documents do not contain enough information.'
     """
-    
-    # Generate response using Gemini (or local fallback). Pass the retrieved
-    # documents so the fallback can compose an answer if Gemini fails.
+
+    # Generate response
     answer, used_gemini = gemini_generate_content(prompt, documents)
 
-    # Calculate average confidence based on similarity scores
-    avg_similarity = sum(doc.get("similarity_score", 0) for doc in documents) / len(documents) if documents else 0
-    # Scale and bias the confidence for better user-facing values. This maps
-    # similarity (0..1) into a more realistic confidence band and slightly
-    # boosts confidence when the Gemini API actually produced the answer.
-    confidence = 0.2 + 0.7 * avg_similarity
-    if used_gemini:
-        confidence += 0.08
-    # clamp
+    # Confidence calculation
+    avg_similarity = sum(d.get("similarity_score", 0) for d in documents) / len(documents)
+    confidence = 0.2 + 0.7 * avg_similarity + (0.08 if used_gemini else 0)
     confidence = max(0.0, min(0.99, confidence))
 
     return QueryResponse(
         answer=answer,
-        relevant_documents=[str(doc["_id"]) for doc in documents],
+        relevant_documents=[str(d["_id"]) for d in documents],
         confidence_score=confidence
     )
+
