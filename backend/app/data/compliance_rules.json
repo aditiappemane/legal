@@ -1,0 +1,37 @@
+[
+  {
+    "rule": "Board meetings must be held at least once every quarter",
+    "keywords": ["board meeting", "quarter", "quarterly meeting"],
+    "law_reference": "Companies Act, Section 173",
+    "status": "Compliant",
+    "details": "3 CSR committee meetings held during FY 2024-25 — meets quarterly requirement."
+  },
+  {
+    "rule": "Company must spend at least 2% of average net profits on CSR activities",
+    "keywords": ["CSR", "corporate social responsibility", "2% of profits", "CSR spending"],
+    "law_reference": "Companies Act, Section 135",
+    "status": "Partially Compliant",
+    "details": "CSR obligation ₹30,00,000; spent ₹24,50,000; ₹5,50,000 unspent and pending transfer to Unspent CSR Account as per Section 135(6)."
+  },
+  {
+    "rule": "Company must disclose CSR policy and activities on its official website",
+    "keywords": ["CSR disclosure", "website", "public disclosure"],
+    "law_reference": "Companies Act, Section 135(4)(a)",
+    "status": "Non-compliant",
+    "details": "CSR disclosures on website are missing."
+  },
+  {
+    "rule": "Unspent CSR funds must be transferred to the Unspent CSR Account within 30 days",
+    "keywords": ["unspent CSR", "CSR fund transfer", "Section 135(6)"],
+    "law_reference": "Companies Act, Section 135(6)",
+    "status": "At Risk",
+    "details": "Unspent amount ₹5,50,000 not yet transferred to Unspent CSR Account."
+  },
+  {
+    "rule": "All directors must complete KYC every year",
+    "keywords": ["director KYC", "KYC compliance", "director identification"],
+    "law_reference": "Companies Act, Rule 12A",
+    "status": "At Risk",
+    "details": "KYC pending for 1 director; non-compliance risk."
+  }
+]
