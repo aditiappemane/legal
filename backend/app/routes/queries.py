@@ -9,6 +9,7 @@ from ..models.document import Query, QueryResponse
 from ..services.auth import get_current_user
 from ..db.database import get_db
 from ..services.vector_store import vector_store
+from ..agents.compliance_agent import analyze_compliance
 
 load_dotenv()
 
@@ -159,4 +160,39 @@ async def query_documents(
         relevant_documents=[str(d["_id"]) for d in documents],
         confidence_score=confidence
     )
+
+
+# ==========================================================
+# Compliance Check Endpoint
+# ==========================================================
+
+from fastapi import UploadFile, File
+
+@router.post("/compliance-check")
+async def compliance_check(
+    document_id: str = None,
+    query: str = None,
+    current_user: dict = Depends(get_current_user),
+    db=Depends(get_db)
+):
+    """
+    Run compliance check on a document or query context.
+    """
+    # Retrieve document text using RAG or direct fetch
+    if document_id:
+        doc = await db.documents.find_one({"_id": ObjectId(document_id), "user_id": current_user["_id"]})
+        if not doc:
+            raise HTTPException(status_code=404, detail="Document not found")
+        document_text = doc.get("content", "")
+    elif query:
+        # Use RAG retriever to get context for the query
+        from .queries import get_relevant_documents
+        docs = await get_relevant_documents(query, [], db, current_user)
+        document_text = "\n".join([d.get("content", "") for d in docs])
+    else:
+        raise HTTPException(status_code=400, detail="Must provide document_id or query")
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    result = analyze_compliance(document_text, api_key)
+    return result
 

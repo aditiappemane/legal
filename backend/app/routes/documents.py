@@ -25,10 +25,17 @@ async def process_document(file: UploadFile, document_type: str) -> str:
         elif document_type == "excel":
             df = pd.read_excel(io.BytesIO(await file.read()))
             return df.to_string()
-        elif document_type == "pdf" and PyPDF2:
-            pdf_reader = PyPDF2.PdfReader(io.BytesIO(await file.read()))
-            text = "\n".join(page.extract_text() or "" for page in pdf_reader.pages)
-            return text
+        elif document_type == "pdf":
+            if not PyPDF2:
+                return "PDF support requires PyPDF2. Please install it in your backend environment."
+            try:
+                pdf_reader = PyPDF2.PdfReader(io.BytesIO(await file.read()))
+                text = "\n".join(page.extract_text() or "" for page in pdf_reader.pages)
+                if not text.strip():
+                    return "No extractable text found in PDF."
+                return text
+            except Exception as e:
+                return f"Error extracting text from PDF: {e}"
         elif document_type == "txt":
             return (await file.read()).decode("utf-8")
         else:
