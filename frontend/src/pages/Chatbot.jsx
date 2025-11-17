@@ -16,6 +16,9 @@ const Chatbot = () => {
     const [complianceLoading, setComplianceLoading] = useState(false);
     const [complianceResult, setComplianceResult] = useState(null);
     const [complianceError, setComplianceError] = useState(null);
+    const [summaryLoading, setSummaryLoading] = useState(false);
+    const [summaryResult, setSummaryResult] = useState(null);
+    const [summaryError, setSummaryError] = useState(null);
 
     const handleAsk = async (e) => {
         e.preventDefault();
@@ -48,17 +51,31 @@ const Chatbot = () => {
         }
     };
 
+    const handleGenerateSummary = async () => {
+        setSummaryLoading(true);
+        setSummaryError(null);
+        setSummaryResult(null);
+        try {
+            const response = await api.post(`/queries/document-summary?document_id=${docId}`);
+            setSummaryResult(response.data);
+        } catch (err) {
+            setSummaryError(err.response?.data?.detail || 'Summary generation failed');
+        } finally {
+            setSummaryLoading(false);
+        }
+    };
+
     return (
-        <Container component="main" maxWidth="sm">
-            <Box sx={{ marginTop: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <Paper elevation={3} sx={{ padding: 4, width: '100%' }}>
+        <Container component="main" maxWidth="lg">
+            <Box sx={{ marginTop: 6, display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', maxWidth: '1100px', margin: '0 auto' }}>
+                <Paper elevation={3} sx={{ padding: 5, width: '100%' }}>
                     <Typography component="h1" variant="h5" align="center">
                         Document Chatbot
                     </Typography>
                     <Box className="chat-box" sx={{ 
                             mt: 3, 
                             mb: 3, 
-                            maxHeight: 400, 
+                            maxHeight: 600, 
                             overflowY: 'auto', 
                             backgroundColor: 'rgba(0, 0, 0, 0.02)', 
                             borderRadius: 2, 
@@ -120,21 +137,75 @@ const Chatbot = () => {
                             {loading ? 'Thinking...' : 'Ask'}
                         </Button>
                     </Box>
-                    <Button
-                        variant="outlined"
-                        color="secondary"
-                        fullWidth
-                        sx={{ mt: 2, mb: 2 }}
-                        onClick={handleComplianceCheck}
-                        disabled={complianceLoading}
-                    >
-                        {complianceLoading ? 'Checking Compliance...' : 'Run Compliance Check'}
-                    </Button>
+                    <Box sx={{ display: 'flex', gap: 2, mt: 2, mb: 2 }}>
+                        <Button
+                            variant="outlined"
+                            color="secondary"
+                            fullWidth
+                            onClick={handleComplianceCheck}
+                            disabled={complianceLoading}
+                        >
+                            {complianceLoading ? 'Checking Compliance...' : 'Run Compliance Check'}
+                        </Button>
+                        <Button
+                            variant="outlined"
+                            color="info"
+                            fullWidth
+                            onClick={handleGenerateSummary}
+                            disabled={summaryLoading}
+                        >
+                            {summaryLoading ? 'Generating Summary...' : 'Generate Summary'}
+                        </Button>
+                    </Box>
                     {complianceError && (
                         <Typography sx={{ mt: 2 }} color="error">
                             {complianceError}
                         </Typography>
                     )}
+                    {summaryResult && (
+                        <Box sx={{ mt: 3, p: 2, border: '1px solid #eee', borderRadius: 2, background: '#fafafa' }}>
+                            <Typography variant="h6" sx={{ mb: 2 }}>
+                                Document Summary
+                            </Typography>
+                            
+                            <Box sx={{ mb: 3 }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1 }}>
+                                    1️⃣ Executive Summary
+                                </Typography>
+                                <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+                                    {summaryResult.executive_summary}
+                                </Typography>
+                            </Box>
+                            
+                            <Box sx={{ mb: 3 }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1 }}>
+                                    2️⃣ Key Clauses
+                                </Typography>
+                                <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+                                    {summaryResult.key_clauses}
+                                </Typography>
+                            </Box>
+                            
+                            <Box sx={{ mb: 3 }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1 }}>
+                                    3️⃣ Risks or Missing Clauses
+                                </Typography>
+                                <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+                                    {summaryResult.risks}
+                                </Typography>
+                            </Box>
+                            
+                            <Box sx={{ mb: 1 }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1 }}>
+                                    4️⃣ Recommendations
+                                </Typography>
+                                <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+                                    {summaryResult.recommendations}
+                                </Typography>
+                            </Box>
+                        </Box>
+                    )}
+                    
                     {complianceResult && (
                         <Box sx={{ mt: 3, p: 2, border: '1px solid #eee', borderRadius: 2, background: '#fafafa' }}>
                             <Typography variant="h6" sx={{ mb: 1 }}>
@@ -153,31 +224,17 @@ const Chatbot = () => {
                                         <Box component="tbody">
                                             {complianceResult.detailed_flags.map((flag, idx) => {
                                                 const ruleName = flag.rule_name && flag.rule_name.trim() ? flag.rule_name : `Rule ${idx + 1}`;
-                                                let statusIcon, statusText, statusColor;
-                                                // Normalize status from backend
-                                                let status = (flag.status || '').toLowerCase();
-                                                if (status === 'compliant') {
-                                                    statusIcon = <CheckCircleIcon sx={{ color: 'green', verticalAlign: 'middle', mr: 1 }} />;
-                                                    statusText = 'Compliant';
-                                                    statusColor = 'green';
-                                                } else if (status === 'partial' || status === 'partially compliant') {
-                                                    statusIcon = <WarningAmberIcon sx={{ color: '#fbc02d', verticalAlign: 'middle', mr: 1 }} />;
-                                                    statusText = 'Partial';
-                                                    statusColor = '#fbc02d';
-                                                } else if (status === 'risk' || status === 'at risk' || status === 'non-compliant') {
-                                                    statusIcon = <span style={{ color: 'red', fontSize: 20, marginRight: 8 }}>❌</span>;
-                                                    statusText = 'Risk';
-                                                    statusColor = 'red';
-                                                } else {
-                                                    statusIcon = <WarningAmberIcon sx={{ color: '#fbc02d', verticalAlign: 'middle', mr: 1 }} />;
-                                                    statusText = 'Missing';
-                                                    statusColor = '#fbc02d';
-                                                }
+                                                // Prefer backend-provided display_status (emoji + label) when available
+                                                const display = flag.display_status || (flag.status ? `${flag.status}` : 'Missing');
+                                                let color = '#fbc02d';
+                                                if (display.includes('✅') || display.toLowerCase().includes('compliant')) color = 'green';
+                                                if (display.includes('❌') || display.toLowerCase().includes('risk')) color = 'red';
+
                                                 return (
                                                     <Box component="tr" key={idx} sx={{ borderBottom: '1px solid #f0f0f0' }}>
                                                         <Box component="td" sx={{ py: 1, pr: 2 }}>{ruleName}</Box>
-                                                        <Box component="td" sx={{ py: 1, pr: 2, color: statusColor }}>
-                                                            {statusIcon}{statusText}
+                                                        <Box component="td" sx={{ py: 1, pr: 2, color: color }}>
+                                                            <Typography component="span">{display}</Typography>
                                                         </Box>
                                                         <Box component="td" sx={{ py: 1 }}>{flag.remark || ''}</Box>
                                                     </Box>

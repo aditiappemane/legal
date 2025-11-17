@@ -7,7 +7,8 @@ from ..services.auth import (
     verify_password,
     get_password_hash,
     create_access_token,
-    ACCESS_TOKEN_EXPIRE_MINUTES
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    update_password_hash
 )
 from ..db.database import get_db
 
@@ -56,13 +57,18 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # Verify password
-    if not verify_password(form_data.password, user["hashed_password"]):
+    # Verify password and check if rehashing is needed
+    is_valid, new_hash = verify_password(form_data.password, user["hashed_password"])
+    if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    
+    # If a new hash was generated (password was in old bcrypt format), update it
+    if new_hash:
+        await update_password_hash(db, str(user["_id"]), new_hash)
     
     # Create access token
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)

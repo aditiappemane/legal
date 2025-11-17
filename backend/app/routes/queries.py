@@ -10,6 +10,7 @@ from ..services.auth import get_current_user
 from ..db.database import get_db
 from ..services.vector_store import vector_store
 from ..agents.compliance_agent import analyze_compliance
+from ..agents.summary_agent import analyze_document_summary
 
 load_dotenv()
 
@@ -194,5 +195,43 @@ async def compliance_check(
 
     api_key = os.getenv("GEMINI_API_KEY")
     result = analyze_compliance(document_text, api_key)
+    return result
+
+
+@router.post("/document-summary")
+async def document_summary(
+    document_id: str = None,
+    current_user: dict = Depends(get_current_user),
+    db=Depends(get_db)
+):
+    """
+    Generate an executive summary for a legal document.
+    """
+    if not document_id:
+        raise HTTPException(status_code=400, detail="Document ID is required")
+
+    doc = await db.documents.find_one({"_id": ObjectId(document_id), "user_id": current_user["_id"]})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    document_text = doc.get("content", "")
+    api_key = os.getenv("GEMINI_API_KEY")
+    
+    result = analyze_document_summary(document_text, api_key)
+    return result
+
+
+@router.post("/document-summary-debug")
+async def document_summary_debug(payload: dict):
+    """
+    Temporary debug route for local testing only.
+    Accepts JSON body: { "document_text": "..." }
+    No authentication. Remove in production.
+    """
+    document_text = payload.get("document_text")
+    if not document_text:
+        raise HTTPException(status_code=400, detail="document_text is required in request body")
+    api_key = os.getenv("GEMINI_API_KEY")
+    result = analyze_document_summary(document_text, api_key)
     return result
 

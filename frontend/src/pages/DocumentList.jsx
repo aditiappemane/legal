@@ -31,14 +31,14 @@ const DocumentList = () => {
     };
 
     return (
-        <Container component="main" maxWidth="sm">
+        <Container component="main" maxWidth="lg">
             <Box sx={{ 
                     marginTop: 4, 
                     display: 'flex', 
                     flexDirection: 'column', 
                     alignItems: 'center',
                     width: '100%',
-                    maxWidth: '800px',
+                    maxWidth: '1200px',
                     margin: '0 auto'
                 }}>
                 <Paper elevation={3} sx={{ 
